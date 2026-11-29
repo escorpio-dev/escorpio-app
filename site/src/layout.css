@@ -423,6 +423,8 @@ section > .k-stats-h:first-child { margin-top: 0; }
 .k-stats-tiles { display: grid; grid-template-columns: 1fr; gap: 1px; background: #444; border: 1px solid #444; }
 @media (min-width: 560px) { .k-stats-tiles { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1000px) { .k-stats-tiles { grid-template-columns: repeat(4, 1fr); } }
+/* Two tiles stay two columns wide (half the row), so the grey grid background never shows as empty cells. */
+@media (min-width: 1000px) { .k-stats-tiles:has(> .k-stats-tile:nth-child(2):last-child) { grid-template-columns: 1fr 1fr; width: calc(50% + 1px); } }
 .k-stats-tile { background: #000; padding: 24px 22px; display: grid; gap: 10px; min-width: 0; }
 .k-stats-label { display: inline-flex; align-items: center; gap: 8px; font-family: var(--k-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-muted); }
 .k-stats-tile strong { font-family: var(--k-mono); font-weight: 500; font-size: clamp(34px, 5vw, 48px); line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
