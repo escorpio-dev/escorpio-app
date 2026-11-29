@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { PageHead } from '@/components/page-head'
 import { PresetNote } from '@/components/preset-note'
 import { SwitchChain, WalletLine, WalletPicker } from '@/components/wallet-picker'
-import { readReceiveLink } from '@/lib/action-link'
+import { describeReceiveLink, readReceiveLink } from '@/lib/action-link'
 import { shortAddress } from '@/lib/chain'
 import { MEMO_MAX, newRef, toQuery, typedData, type Request } from '@/lib/receive'
 import { showUnits, toUnits } from '@/lib/use-tx'
@@ -77,6 +77,15 @@ export function ReceivePage() {
       </PageHead>
 
       <div className="mt-14 max-w-2xl border border-line-2 p-6 sm:p-8">
+        {preset && !url && (
+          <div className="-mt-4 mb-6">
+            <PresetNote />
+            {/* Before a wallet is connected the form is hidden, so say what the link asks for here. */}
+            {(!address || !onRobinhood) && (
+              <p className="mt-3 text-[15px] text-ink">{describeReceiveLink(preset)}</p>
+            )}
+          </div>
+        )}
         {!address ? (
           <WalletPicker lead="Connect the wallet that should receive the USDG. You only sign the request: it costs nothing and moves nothing." />
         ) : !onRobinhood ? (
@@ -110,7 +119,6 @@ export function ReceivePage() {
           </>
         ) : (
           <>
-            {preset && <div className="-mt-4 mb-6"><PresetNote /></div>}
             <label htmlFor="rx-amount" className="label block">
               USDG to receive
             </label>

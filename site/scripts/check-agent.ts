@@ -7,7 +7,7 @@ import { createPublicClient, custom, HttpRequestError, parseAbiItem, parseUnits,
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import { vaultNotes, marketNotes } from '../src/data/desk.ts'
 import { USDG, fetchMorpho, parseDesk } from '../src/data/morpho.ts'
-import { readLoanLink, readReceiveLink, readVaultLink } from '../src/lib/action-link.ts'
+import { describeReceiveLink, readLoanLink, readReceiveLink, readVaultLink } from '../src/lib/action-link.ts'
 import { publicClient as pc, robinhood } from '../src/lib/chain.ts'
 import { LOAN_CAP, loanBlock, loanPlan, withMargin, type Loan } from '../src/lib/loan-tx.ts'
 import { newRef, toQuery, typedData } from '../src/lib/receive.ts'
@@ -120,6 +120,9 @@ assert.ok(loanBlock(owing, 'collateral', parseUnits('0.5', 18), 0n)?.includes('R
 // 6. Payment requests and payment checks.
 const pr = (await data('prepare_payment_request', { amount_usdg: '100', memo: 'Logo design', valid_days: 7 }))
 assert.deepEqual(readReceiveLink(new URL(pr.open_url).search), { amount: '100', memo: 'Logo design', days: 7 })
+// Before a wallet is connected the receive page says what the link asks for (the form is hidden until then).
+assert.equal(describeReceiveLink(readReceiveLink(new URL(pr.open_url).search)!), 'The link asks for 100 USDG for “Logo design”, valid for 7 days.')
+assert.equal(describeReceiveLink({ amount: '5', days: 0 }), 'The link asks for 5 USDG, with no end date.')
 assert.equal((await tool('prepare_payment_request', { amount_usdg: '100', memo: 'x'.repeat(121) })).isError, true, 'long memo accepted')
 assert.equal((await tool('prepare_payment_request', { amount_usdg: '100', valid_days: 3 })).isError, true, '3 days accepted')
 assert.equal(readVaultLink('vault=0x1&action=deposit&amount=5'), undefined)
