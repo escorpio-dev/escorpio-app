@@ -54,6 +54,14 @@ export function receiveLink(l: ReceiveLink, origin = SITE) {
   if (l.days !== undefined) q.set('days', String(l.days))
   return `${origin}/receive?${q}`
 }
+
+/** What a /receive link asks for, in words: shown before a wallet is connected, while the form is still hidden. */
+export function describeReceiveLink(l: ReceiveLink) {
+  const memo = l.memo ? ` for “${l.memo}”` : ''
+  const until = l.days ? `valid for ${l.days} days` : 'with no end date'
+  return `The link asks for ${l.amount} USDG${memo}, ${until}.`
+}
+
 export function readReceiveLink(search: string): ReceiveLink | undefined {
   const q = new URLSearchParams(search)
   const amount = q.get('amount') ?? ''
