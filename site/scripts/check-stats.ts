@@ -87,6 +87,33 @@ assert.deepEqual(await fetchUsage('t', undefined, fakeText(200, JSON.stringify({
 await assert.rejects(fetchUsage('t', undefined, fakeText(401, 'Authentication error')), /Account Analytics Read/)
 await assert.rejects(fetchUsage('t', undefined, fakeText(200, '{}')), /no rows/)
 console.log('usage logic: ok')
+// Receive: link and paid events come from the site's own pages, are summed apart from agent use and never make a day.
+const rx = summarizeUsage([
+  { kind: 'receive', name: 'link', client: '', day: '2026-11-29', calls: 4 },
+  { kind: 'receive', name: 'paid', client: '', day: '2026-11-29', calls: 1 },
+  { kind: 'receive', name: 'link', client: '', day: '2026-11-30', calls: 2 },
+  { kind: 'receive', name: 'junk', client: '', day: '2026-11-30', calls: 50 },
+])
+assert.deepEqual(rx.receive, { links: 6, paid: 1 })
+assert.equal(rx.days.length, 0, 'receive events are not agent traffic')
+assert.deepEqual(u.receive, { links: 0, paid: 0 })
+
+// POST /api/count: only "link" or "paid", only from the site itself, nothing else recorded.
+const { onRequestPost } = await import('../functions/api/count.ts')
+const got: { blobs?: string[] }[] = []
+const env = { USAGE: { writeDataPoint: (p: { blobs?: string[] }) => got.push(p) } }
+const post = (body: string, site = true) =>
+  onRequestPost({ env, request: new Request('https://escorpio.pro/api/count', { method: 'POST', body, headers: site ? { 'sec-fetch-site': 'same-origin' } : {} }) })
+assert.equal((await post('{"event":"link"}')).status, 204)
+assert.equal((await post('{"event":"paid"}')).status, 204)
+assert.deepEqual(got.map((p) => p.blobs), [['receive', 'link', '', 'site'], ['receive', 'paid', '', 'site']])
+assert.equal((await post('{"event":"paid"}', false)).status, 204, 'outside reports get the same answer')
+assert.equal(got.length, 2, 'outside reports are dropped')
+assert.equal((await post('{"event":"0xabc"}')).status, 400)
+assert.equal((await post('not json')).status, 400)
+assert.equal((await post(JSON.stringify({ event: 'link', pad: 'x'.repeat(300) }))).status, 413)
+assert.equal(got.length, 2, 'refused reports record nothing')
+console.log('receive counts: ok')
 if (token) {
   const rows = await fetchUsage(token)
   console.log(`usage live: ok (${rows.length} rows)`)

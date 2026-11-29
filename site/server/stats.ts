@@ -93,11 +93,12 @@ export function summarize(days: Day[], readAt: number): Traffic {
 }
 
 // Agent use: MCP and API calls Escorpio counts itself (server/usage.ts) in Workers Analytics Engine, read back with
-// its SQL API. Only calls from outside the site; the site's own reads are tagged "site" and left out. Analytics
+// its SQL API. Only calls from outside the site; the site's own reads are tagged "site" and left out. Receive events
+// are the exception: they always come from the site's own pages (functions/api/count.ts). Analytics
 // Engine keeps 90 days and samples only at volumes far above Escorpio's, so SUM(_sample_interval) is the exact count.
 export const ACCOUNT_ID = '7a4c344a228f90412b1b09e956bc8662' // not a secret
 const USAGE_SQL = `SELECT blob1 AS kind, blob2 AS name, blob3 AS client, formatDateTime(timestamp, '%Y-%m-%d') AS day,
-  SUM(_sample_interval) AS calls FROM escorpio_usage WHERE blob4 = 'outside' AND timestamp > NOW() - INTERVAL '90' DAY
+  SUM(_sample_interval) AS calls FROM escorpio_usage WHERE (blob4 = 'outside' OR blob1 = 'receive') AND timestamp > NOW() - INTERVAL '90' DAY
   GROUP BY kind, name, client, day ORDER BY day FORMAT JSON`
 
 export type UsageRow = { kind: string; name: string; client: string; day: string; calls: number }
@@ -108,6 +109,8 @@ export type Usage = {
   tools: { name: string; calls: number }[]
   clients: { name: string; connections: number }[]
   paths: { path: string; calls: number }[]
+  /** Payment links made on /receive and paid on /pay, as the browser reported them. */
+  receive: { links: number; paid: number }
 }
 
 export async function fetchUsage(token: string, signal?: AbortSignal, f: typeof fetch = fetch): Promise<UsageRow[]> {
@@ -139,8 +142,14 @@ export function summarizeUsage(rows: UsageRow[]): Usage {
   const clients = new Map<string, number>()
   const paths = new Map<string, number>()
   const totals = { toolCalls: 0, mcpRequests: 0, connections: 0, api: 0 }
+  const receive = { links: 0, paid: 0 }
   for (const r of rows) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(r.day)) continue
+    if (r.kind === 'receive') {
+      if (r.name === 'link') receive.links += r.calls
+      if (r.name === 'paid') receive.paid += r.calls
+      continue
+    }
     const d = byDay.get(r.day) ?? { mcp: 0, api: 0 }
     if (r.kind === 'mcp') {
       d.mcp += r.calls
@@ -169,6 +178,7 @@ export function summarizeUsage(rows: UsageRow[]): Usage {
     tools: top(tools).map(([name, calls]) => ({ name, calls })),
     clients: top(clients).map(([name, connections]) => ({ name, connections })),
     paths: top(paths).map(([path, calls]) => ({ path, calls })),
+    receive,
   }
 }
 

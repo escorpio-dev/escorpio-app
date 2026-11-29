@@ -9,6 +9,8 @@ All notable changes to Escorpio. Versions follow [Semantic Versioning](https://s
 - Vault rate alerts show the vault's short address next to its name, since two vaults can share a name.
 
 ### Added
+- /stats counts payment links made and paid. The browser reports only the event to `POST /api/count`, with no
+  address, amount or memo.
 - Vault sizes checked on Robinhood Chain: the API reads each vault's `asset()` and `totalAssets()` and compares them
   with Morpho's numbers (`checkedOnChain`, `onChain`).
 - Prepare tools say that any address holding USDG can be used to simulate a plan, so checking needs no funds.

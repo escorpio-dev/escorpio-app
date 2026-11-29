@@ -5,6 +5,7 @@ import { PageHead } from '@/components/page-head'
 import { SwitchChain, WalletLine, WalletPicker } from '@/components/wallet-picker'
 import { EXPLORER, USDG } from '@/data/morpho'
 import { publicClient, shortAddress } from '@/lib/chain'
+import { countEvent } from '@/lib/count'
 import { expired, fromQuery, simulatePay, toQuery, verifyRequest } from '@/lib/receive'
 import { showUnits, useTx } from '@/lib/use-tx'
 import { useWallet } from '@/lib/use-wallet'
@@ -83,7 +84,9 @@ export function PayPage() {
   const pay = async () => {
     if (!req || !address) return
     const hash = await send('Paying', () => simulatePay(publicClient, address, req))
-    if (hash) navigate(`/receipt?tx=${hash}&${toQuery(req)}`)
+    if (!hash) return
+    countEvent('paid')
+    navigate(`/receipt?tx=${hash}&${toQuery(req)}`)
   }
 
   if (!req) {
