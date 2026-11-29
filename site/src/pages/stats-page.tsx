@@ -30,6 +30,7 @@ type Usage = {
   tools: { name: string; calls: number }[]
   clients: { name: string; connections: number }[]
   paths: { path: string; calls: number }[]
+  receive?: { links: number; paid: number } // missing in answers cached before it was counted
 }
 type State = { kind: 'loading' } | { kind: 'off' } | { kind: 'error' } | { kind: 'ok'; t: Traffic }
 
@@ -100,6 +101,7 @@ export function StatsPage() {
       </PageHead>
       <DeskNow />
       <AgentUse state={state} />
+      <ReceiveUse state={state} />
       <h2 className="k-stats-h">Site traffic since 22 November</h2>
       <div className="mt-6">
         {state.kind === 'ok' ? (
@@ -174,6 +176,29 @@ function AgentUse({ state }: { state: State }) {
           </div>
         </>
       )}
+    </section>
+  )
+}
+
+// Payment links made on /receive and paid on /pay. The browser reports each one (functions/api/count.ts); nothing about
+// who, how much or what for is sent or kept.
+function ReceiveUse({ state }: { state: State }) {
+  const u = state.kind === 'ok' ? state.t.usage : undefined
+  const r = u && !('error' in u) ? u.receive : undefined
+  if (!r) return null
+  return (
+    <section className="mt-16" aria-labelledby="receive-use">
+      <h2 id="receive-use" className="k-stats-h">
+        Payment links
+      </h2>
+      <div className="k-stats-tiles mt-6">
+        <Tile label="Links made" value={r.links} note="signed on /receive" />
+        <Tile label="Links paid" value={r.paid} note="paid from /pay" />
+      </div>
+      <p className="k-stats-empty mt-4">
+        Counted from the browser when a link is made or paid, so a determined person could fake the count. Escorpio
+        keeps only the event: no address, amount or memo.
+      </p>
     </section>
   )
 }

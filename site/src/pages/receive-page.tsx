@@ -4,6 +4,7 @@ import { PageHead } from '@/components/page-head'
 import { PresetNote } from '@/components/preset-note'
 import { SwitchChain, WalletLine, WalletPicker } from '@/components/wallet-picker'
 import { describeReceiveLink, readReceiveLink } from '@/lib/action-link'
+import { countEvent } from '@/lib/count'
 import { shortAddress } from '@/lib/chain'
 import { MEMO_MAX, newRef, toQuery, typedData, type Request } from '@/lib/receive'
 import { showUnits, toUnits } from '@/lib/use-tx'
@@ -48,6 +49,7 @@ export function ReceivePage() {
       }
       const sig = await walletClient().signTypedData({ account: address, ...typedData(req) })
       setUrl(`${location.origin}/pay?${toQuery({ ...req, sig })}`)
+      countEvent('link')
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
       setErr(/reject|denied|cancel/i.test(msg) ? 'You cancelled the signature. No link was made.' : msg.slice(0, 200))
